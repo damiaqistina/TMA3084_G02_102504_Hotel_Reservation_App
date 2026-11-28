@@ -1,17 +1,17 @@
-# hotel_reservation_app
+# Hotel Reservation App (Whimsical Edition)
 
-A new Flutter project.
+[![CI](https://github.com/damiaqistina/TMA3084_G02_102504_Hotel_Reservation_App/actions/workflows/ci.yml/badge.svg)](https://github.com/damiaqistina/TMA3084_G02_102504_Hotel_Reservation_App/actions/workflows/ci.yml)
 
-## Getting Started
+A Flutter hotel room reservation prototype built for **TMA3084 Software Engineering Laboratory (Lab 06 Lesson 08)**.
 
-This project is a starting point for a Flutter application.
+## Features
+- Interactive booking form with real-time validation (`Guest name`, `Phone number`, check-in date, and hotel policy agreement)
+- Customized whimsical pastel scrapbook UI with animated nightly rate preview (`AnimatedSwitcher`), breakfast highlight card (`AnimatedContainer`), and smooth room list entrance (`AnimatedOpacity`)
+- Expandable room selection screen (`Single Room`, `Double Room`, `Family Room`) with nightly pricing badges
+- Automated unit and widget test suite with GitHub Actions CI enforcing $\ge 60\%$ line coverage
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Verification Commands
+```bash
+flutter analyze
+flutter test
+flutter test --coverage

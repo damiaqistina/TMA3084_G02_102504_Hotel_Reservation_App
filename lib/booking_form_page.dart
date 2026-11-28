@@ -310,18 +310,21 @@ class _BookingFormPageState extends State<BookingFormPage> {
                             setState(() => _room = next.first),
                       ),
                       const SizedBox(height: 10),
-                      SwitchListTile(
-                        title: const Text(
-                          'Include breakfast',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFFDB2777),
+                      Material(
+                        color: Colors.transparent,
+                        child: SwitchListTile(
+                          title: const Text(
+                            'Include breakfast',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFDB2777),
+                            ),
                           ),
+                          activeThumbColor: const Color(0xFFEC4899),
+                          value: _breakfast,
+                          onChanged: (bool value) =>
+                              setState(() => _breakfast = value),
                         ),
-                        activeThumbColor: const Color(0xFFEC4899),
-                        value: _breakfast,
-                        onChanged: (bool value) =>
-                            setState(() => _breakfast = value),
                       ),
                     ],
                   ),
