@@ -1,3 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_ai/firebase_ai.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'room_list_page.dart';
@@ -5,16 +9,20 @@ import 'room_type.dart';
 import 'validators.dart';
 
 class BookingFormPage extends StatefulWidget {
-  const BookingFormPage({super.key});
+  const BookingFormPage({super.key, this.enableCloud = true});
+
+  final bool enableCloud;
 
   @override
-  State<BookingFormPage> createState() => _BookingFormPageState();
+  State<BookingFormPage> createState() => BookingFormPageState();
 }
 
-class _BookingFormPageState extends State<BookingFormPage> {
+class BookingFormPageState extends State<BookingFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _aiQuestionController = TextEditingController();
+
   DateTime? _checkIn;
   double _guests = 2;
   RoomPreference _room = RoomPreference.double;
@@ -22,6 +30,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
   bool _accepted = false;
   String? _dateError;
   String? _policyError;
+
+  String? _aiAnswer;
+  bool _aiLoading = false;
 
   int get _estimatedRate {
     final base = switch (_room) {
@@ -36,6 +47,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _aiQuestionController.dispose();
     super.dispose();
   }
 
@@ -54,7 +66,43 @@ class _BookingFormPageState extends State<BookingFormPage> {
     });
   }
 
-  void _submit() {
+  Future<void> _askGemini() async {
+    final question = _aiQuestionController.text.trim();
+    if (question.isEmpty) return;
+
+    setState(() {
+      _aiLoading = true;
+      _aiAnswer = null;
+    });
+
+    try {
+      final model = FirebaseAI.googleAI().generativeModel(
+        model: 'gemini-3.5-flash-lite',
+      );
+      final response = await model
+          .generateContent([
+            Content.text(
+              'You are a helpful hotel concierge for a hotel in Kuching/Kota Samarahan, Sarawak '
+              'with Single Room (RM 120/night), Double Room (RM 180/night), and Family Room (RM 260/night), '
+              'plus optional breakfast at RM 25/guest. Answer briefly in 2-3 sentences: $question',
+            ),
+          ])
+          .timeout(const Duration(seconds: 20));
+      if (!mounted) return;
+      setState(() {
+        _aiAnswer = response.text ?? 'No response received from Gemini.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _aiAnswer = 'AI error: $e';
+      });
+    } finally {
+      if (mounted) setState(() => _aiLoading = false);
+    }
+  }
+
+  Future<void> _submit() async {
     final formIsValid = _formKey.currentState!.validate();
     final dateError = validateCheckIn(_checkIn);
     final policyError = validateAgreement(_accepted);
@@ -68,13 +116,27 @@ class _BookingFormPageState extends State<BookingFormPage> {
     final checkInText = MaterialLocalizations.of(context)
         .formatShortDate(_checkIn!);
 
+    if (widget.enableCloud && Firebase.apps.isNotEmpty) {
+      await FirebaseFirestore.instance.collection('reservations').add({
+        'guestName': guest,
+        'phone': _phoneController.text.trim(),
+        'checkIn': checkInText,
+        'guests': _guests.round(),
+        'roomType': _room.name,
+        'breakfast': _breakfast,
+        'estimatedRate': _estimatedRate,
+        'userEmail': FirebaseAuth.instance.currentUser?.email ?? 'guest',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    }
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: const Color(0xFFEC4899),
         content: Text('Booking saved for $guest'),
       ),
     );
-
     Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -355,6 +417,74 @@ class _BookingFormPageState extends State<BookingFormPage> {
                   ),
                 const SizedBox(height: 16),
                 FilledButton(onPressed: _submit, child: const Text('Reserve')),
+                const SizedBox(height: 20),
+                Card(
+                  color: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    side: const BorderSide(color: Color(0xFF67E8F9), width: 2),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'Ask Hotel AI (Gemini)',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0891B2),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _aiQuestionController,
+                          decoration: const InputDecoration(
+                            labelText: 'Ask about rooms or stay tips',
+                            prefixIcon: Icon(
+                              Icons.auto_awesome,
+                              color: Color(0xFF0891B2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _aiLoading ? null : _askGemini,
+                          icon: const Icon(
+                            Icons.send,
+                            color: Color(0xFF0891B2),
+                          ),
+                          label: Text(
+                            _aiLoading ? 'Thinking...' : 'Ask Gemini',
+                            style: const TextStyle(
+                              color: Color(0xFF0891B2),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        if (_aiAnswer != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFEFF),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Text(
+                              _aiAnswer!,
+                              style: const TextStyle(
+                                color: Colors.black87,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

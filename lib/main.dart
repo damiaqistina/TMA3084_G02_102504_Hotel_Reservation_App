@@ -1,8 +1,24 @@
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import 'booking_form_page.dart';
+import 'auth_page.dart';
+import 'firebase_options.dart';
 
-void main() => runApp(const HotelReservationApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await FirebaseAppCheck.instance.activate(
+    providerWeb: ReCaptchaV3Provider(
+      '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI',
+    ),
+    providerAndroid: kDebugMode
+        ? const AndroidDebugProvider()
+        : const AndroidPlayIntegrityProvider(),
+  );
+  runApp(const HotelReservationApp());
+}
 
 class HotelReservationApp extends StatelessWidget {
   const HotelReservationApp({super.key});
@@ -71,7 +87,7 @@ class HotelReservationApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const BookingFormPage(),
+      home: const AuthPage(),
     );
   }
 }
