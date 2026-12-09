@@ -1,6 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:hotel_reservation_app/hotel_map_page.dart';
+
+class _DeniedLocationPlatform extends GeolocatorPlatform {
+  _DeniedLocationPlatform(this.permission);
+
+  final LocationPermission permission;
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+
+  @override
+  Future<LocationPermission> checkPermission() async => permission;
+
+  @override
+  Future<LocationPermission> requestPermission() async => permission;
+}
 
 void main() {
   testWidgets('HotelMapPage renders FCSIT center, controls, and hotel cards', (
@@ -27,4 +43,37 @@ void main() {
     await tester.tap(find.byTooltip('Center on FCSIT, UNIMAS'));
     await tester.pump();
   });
+
+  for (final permission in [
+    LocationPermission.denied,
+    LocationPermission.deniedForever,
+  ]) {
+    testWidgets('shows location-off message for $permission', (
+      WidgetTester tester,
+    ) async {
+      final originalPlatform = GeolocatorPlatform.instance;
+      GeolocatorPlatform.instance = _DeniedLocationPlatform(permission);
+      addTearDown(() => GeolocatorPlatform.instance = originalPlatform);
+
+      await tester.pumpWidget(
+        const MaterialApp(home: HotelMapPage(enableCloud: false)),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byTooltip('Locate me and find nearest hotel'));
+      await tester.pump();
+
+      expect(
+        find.text(
+          'Location permission is off. Enable location access to use Locate me '
+          'and find the nearest hotel.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('FCSIT, UNIMAS'), findsOneWidget);
+      expect(find.text('Roxy Hotel Aiman'), findsOneWidget);
+      expect(find.text('Samarahan Inn'), findsOneWidget);
+      expect(find.byTooltip('Focus on Roxy Hotel Aiman'), findsOneWidget);
+    });
+  }
 }
