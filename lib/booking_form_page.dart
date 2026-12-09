@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import 'hotel_map_page.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
@@ -417,6 +418,33 @@ class BookingFormPageState extends State<BookingFormPage> {
                   ),
                 const SizedBox(height: 16),
                 FilledButton(onPressed: _submit, child: const Text('Reserve')),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            HotelMapPage(enableCloud: widget.enableCloud),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.map, color: Color(0xFFDB2777)),
+                  label: const Text(
+                    'View Hotel Map & GPS',
+                    style: TextStyle(
+                      color: Color(0xFFDB2777),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Color(0xFFF472B6), width: 2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
                 const SizedBox(height: 20),
                 Card(
                   color: Colors.white,
