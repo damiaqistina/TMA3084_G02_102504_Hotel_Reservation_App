@@ -147,7 +147,9 @@ class _HotelMapPageState extends State<HotelMapPage> {
         setState(() {
           _locating = false;
           _isError = true;
-          _statusMessage = 'Location permission denied. Enable location access to find the nearest hotel.';
+          _statusMessage =
+              'Location permission is off. Enable location access to use '
+              'Locate me and find the nearest hotel.';
         });
         return;
       }
